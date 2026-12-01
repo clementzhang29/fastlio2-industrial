@@ -2,6 +2,8 @@
 
 [English](README.md) · [自动化部署](docs/deployment.md) · [开发与调试](docs/engineering.zh-CN.md) · [历史定位数据](data/README.md) · [井道飞行动画](docs/demo/index.html)
 
+从现场日志和 AI 调试过程复盘的 8 个案例，涵盖定位断流、地图保存、飞行偏差和柜体回执。 [现场排障档案](docs/field-notes/README.md)
+
 面向无 GNSS 电梯井道的无人机激光惯性定位工程。项目用于 **2026 年上海中国国际进口博览会（进博会）展示**，采用 Livox MID-360、NVIDIA Jetson 和 ROS 2。
 
 展示背景据项目记录。 [中国国际进口博览会](https://www.ciie.org/zbh/)

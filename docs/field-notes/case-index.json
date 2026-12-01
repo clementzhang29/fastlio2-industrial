@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "casebook": "cases.md",
+  "cases": [
+    {"id": "T01", "topic": "sensor_timing_and_imu_units", "symptoms": ["estimator divergence", "IMU gap", "old shared library"], "evidence": "historical_bench_validation", "url": "cases.md#t01-驱动取样时间与-imu-单位"},
+    {"id": "T02", "topic": "duplicate_publishers_and_gateway_health", "symptoms": ["duplicate timestamps", "telemetry stalls", "gateway port still listening"], "evidence": "reported_comparison_and_workspace_artifacts", "url": "cases.md#t02-重复发布与网关假活"},
+    {"id": "M01", "topic": "map_persistence_and_quality", "symptoms": ["missing PCD", "map spans inconsistent with site"], "evidence": "historical_report", "url": "cases.md#m01-地图未落盘与异常点云"},
+    {"id": "L01", "topic": "stale_pose_and_frozen_anchor", "symptoms": ["external odometry dropout", "relocalization jump", "stale TF"], "evidence": "recorded_gap_and_offline_reproduction", "url": "cases.md#l01-定位断流与冻结锚点"},
+    {"id": "L02", "topic": "relocalization_and_altitude_reference", "symptoms": ["relocalization reports success", "altitude mismatch", "drift recurs"], "evidence": "short_stationary_windows", "url": "cases.md#l02-重定位有数据但高度仍异常"},
+    {"id": "F01", "topic": "lateral_tracking_and_message_type", "symptoms": ["misses cabinet center", "PoseStamped and Odometry mismatch", "default pose fallback"], "evidence": "read_only_flight_review", "url": "cases.md#f01-飞行偏左与错误订阅类型"},
+    {"id": "C01", "topic": "cabinet_task_state_and_acknowledgment", "symptoms": ["web reset", "old request retained", "unload button disabled"], "evidence": "single_field_transaction_and_protocol_history", "url": "cases.md#c01-柜体回执与旧任务残留"},
+    {"id": "D01", "topic": "harness_shell_path", "symptoms": ["dsh command not found", "different login shell PATH"], "evidence": "conversation_and_workspace_artifacts", "url": "deepseek-harness.md#d01-命令安装后不可见"}
+  ]
+}

@@ -2,6 +2,8 @@
 
 [简体中文](README.zh-CN.md) · [Automated setup](docs/deployment.md) · [Engineering notes](docs/engineering.md) · [Historical data](data/README.md) · [3D demo](docs/demo/index.html)
 
+Eight cases trace site symptoms through AI-assisted diagnosis, repair and verification. [Field debugging archive](docs/field-notes/summary.en.md)
+
 **LiDAR–inertial localization for indoor UAVs in GNSS-denied elevator shafts.** Developed for the OTIS demonstration at the 2026 China International Import Expo (CIIE), Shanghai, using a Livox MID-360, NVIDIA Jetson and ROS 2.
 
 Exhibition attribution follows the project record. [China International Import Expo](https://www.ciie.org/zbh/en/)
