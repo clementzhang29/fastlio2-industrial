@@ -1,0 +1,171 @@
+--- a/fastlio2/src/lio_node.cpp
++++ b/fastlio2/src/lio_node.cpp
+@@ -4,6 +4,7 @@
+ #include <memory>
+ #include <iostream>
+ #include <chrono>
++#include <cmath>
+ // #include <filesystem>
+ #include <rclcpp/rclcpp.hpp>
+ #include <sensor_msgs/msg/imu.hpp>
+@@ -29,6 +30,8 @@
+     std::string body_frame = "body";
+     std::string world_frame = "lidar";
+     bool print_time_cost = false;
++    // Livox legacy driver publishes g; use 1.0 only for a driver publishing SI units.
++    double imu_acc_scale = 9.80665;
+ };
+ struct StateData
+ {
+@@ -50,13 +53,13 @@
+         RCLCPP_INFO(this->get_logger(), "LIO Node Started");
+         loadParameters();
+ 
+-        m_imu_sub = this->create_subscription<sensor_msgs::msg::Imu>(m_node_config.imu_topic, 10, std::bind(&LIONode::imuCB, this, std::placeholders::_1));
+-        m_lidar_sub = this->create_subscription<livox_ros_driver2::msg::CustomMsg>(m_node_config.lidar_topic, 10, std::bind(&LIONode::lidarCB, this, std::placeholders::_1));
++        m_imu_sub = this->create_subscription<sensor_msgs::msg::Imu>(m_node_config.imu_topic, 500, std::bind(&LIONode::imuCB, this, std::placeholders::_1));
++        m_lidar_sub = this->create_subscription<livox_ros_driver2::msg::CustomMsg>(m_node_config.lidar_topic, 5, std::bind(&LIONode::lidarCB, this, std::placeholders::_1));
+ 
+-        m_body_cloud_pub = this->create_publisher<sensor_msgs::msg::PointCloud2>("body_cloud", 10000);
+-        m_world_cloud_pub = this->create_publisher<sensor_msgs::msg::PointCloud2>("world_cloud", 10000);
+-        m_path_pub = this->create_publisher<nav_msgs::msg::Path>("lio_path", 10000);
+-        m_odom_pub = this->create_publisher<nav_msgs::msg::Odometry>("lio_odom", 10000);
++        m_body_cloud_pub = this->create_publisher<sensor_msgs::msg::PointCloud2>("body_cloud", 5);
++        m_world_cloud_pub = this->create_publisher<sensor_msgs::msg::PointCloud2>("world_cloud", 5);
++        m_path_pub = this->create_publisher<nav_msgs::msg::Path>("lio_path", 5);
++        m_odom_pub = this->create_publisher<nav_msgs::msg::Odometry>("lio_odom", 20);
+         m_tf_broadcaster = std::make_shared<tf2_ros::TransformBroadcaster>(*this);
+ 
+         m_state_data.path.poses.clear();
+@@ -87,6 +90,9 @@
+         m_node_config.body_frame = config["body_frame"].as<std::string>();
+         m_node_config.world_frame = config["world_frame"].as<std::string>();
+         m_node_config.print_time_cost = config["print_time_cost"].as<bool>();
++        m_node_config.imu_acc_scale = config["imu_acc_scale"] ? config["imu_acc_scale"].as<double>() : 9.80665;
++        if (!std::isfinite(m_node_config.imu_acc_scale) || m_node_config.imu_acc_scale <= 0.0)
++            throw std::runtime_error("Invalid imu_acc_scale");
+ 
+         m_builder_config.lidar_filter_num = config["lidar_filter_num"].as<int>();
+         m_builder_config.lidar_min_range = config["lidar_min_range"].as<double>();
+@@ -115,28 +121,39 @@
+ 
+     void imuCB(const sensor_msgs::msg::Imu::SharedPtr msg)
+     {
++        if (m_input_fault) return; // Stop buffering after a latched estimator fault.
+         std::lock_guard<std::mutex> lock(m_state_data.imu_mutex);
+         double timestamp = Utils::getSec(msg->header);
+-        if (timestamp < m_state_data.last_imu_time)
++        if (!std::isfinite(timestamp) || timestamp <= m_state_data.last_imu_time ||
++            !V3D(msg->linear_acceleration.x, msg->linear_acceleration.y, msg->linear_acceleration.z).allFinite() ||
++            !V3D(msg->angular_velocity.x, msg->angular_velocity.y, msg->angular_velocity.z).allFinite())
+         {
+             RCLCPP_WARN(this->get_logger(), "IMU Message is out of order");
+-            std::deque<IMUData>().swap(m_state_data.imu_buffer);
++            m_input_fault = true; // Preserve the fault until an explicit estimator restart.
++            return;
+         }
+-        m_state_data.imu_buffer.emplace_back(V3D(msg->linear_acceleration.x, msg->linear_acceleration.y, msg->linear_acceleration.z) * 10.0,
++        m_state_data.imu_buffer.emplace_back(V3D(msg->linear_acceleration.x, msg->linear_acceleration.y, msg->linear_acceleration.z) * m_node_config.imu_acc_scale,
+                                              V3D(msg->angular_velocity.x, msg->angular_velocity.y, msg->angular_velocity.z),
+                                              timestamp);
+         m_state_data.last_imu_time = timestamp;
+     }
+     void lidarCB(const livox_ros_driver2::msg::CustomMsg::SharedPtr msg)
+     {
++        if (m_input_fault) return;
+         CloudType::Ptr cloud = Utils::livox2PCL(msg, m_builder_config.lidar_filter_num, m_builder_config.lidar_min_range, m_builder_config.lidar_max_range);
+         std::lock_guard<std::mutex> lock(m_state_data.lidar_mutex);
+         double timestamp = Utils::getSec(msg->header);
+-        if (timestamp < m_state_data.last_lidar_time)
++        if (!std::isfinite(timestamp) || timestamp <= m_state_data.last_lidar_time)
+         {
+             RCLCPP_WARN(this->get_logger(), "Lidar Message is out of order");
+-            std::deque<std::pair<double, pcl::PointCloud<pcl::PointXYZINormal>::Ptr>>().swap(m_state_data.lidar_buffer);
++            m_input_fault = true;
++            return;
+         }
++        // Empty filtered scans must not reach points.back() or the map matcher.
++        if (!cloud || cloud->empty()) {
++            RCLCPP_WARN(this->get_logger(), "Dropped empty filtered cloud");
++            return;
++        }
+         m_state_data.lidar_buffer.emplace_back(timestamp, cloud);
+         m_state_data.last_lidar_time = timestamp;
+     }
+@@ -152,6 +169,12 @@
+                       { return p1.curvature < p2.curvature; });
+             m_package.cloud_start_time = m_state_data.lidar_buffer.front().first;
+             m_package.cloud_end_time = m_package.cloud_start_time + m_package.cloud->points.back().curvature / 1000.0;
++            if (!std::isfinite(m_package.cloud_end_time) ||
++                m_package.cloud_end_time <= m_package.cloud_start_time ||
++                m_package.cloud_end_time - m_package.cloud_start_time > 0.5) {
++                m_input_fault = true;
++                return false;
++            }
+             m_state_data.lidar_pushed = true;
+         }
+         if (m_state_data.last_imu_time < m_package.cloud_end_time)
+@@ -165,6 +188,13 @@
+         }
+         m_state_data.lidar_buffer.pop_front();
+         m_state_data.lidar_pushed = false;
++        if (m_package.imus.empty()) {
++            // Startup DDS discovery may deliver an old scan before any matching IMU.
++            // Drop that scan without updating state; later gaps are checked against
++            // the last accepted IMU by timerCB. Do not use a stale extrapolation.
++            RCLCPP_WARN(this->get_logger(), "Dropped scan without matching IMU");
++            return false;
++        }
+         return true;
+     }
+ 
+@@ -242,10 +272,38 @@
+ 
+     void timerCB()
+     {
+-        if (!syncPackage())
++        if (m_input_fault) return;
++        if (!syncPackage()) return;
++        // Validate the complete interval BEFORE mutating the EKF or map. Do not
++        // extrapolate across packet outages or clip dt and pretend coverage exists.
++        double previous = m_guard_imu_time;
++        for (const auto &imu : m_package.imus) {
++            if (!imu.acc.allFinite() || !imu.gyro.allFinite() ||
++                (previous > 0.0 && (imu.time <= previous || imu.time - previous > 0.05))) {
++                m_input_fault = true;
++                RCLCPP_ERROR(this->get_logger(), "IMU coverage fault; localization stopped, explicit restart required: previous=%.9f current=%.9f delta=%.6f", previous, imu.time, imu.time - previous);
++                return;
++            }
++            previous = imu.time;
++        }
++        if (m_package.cloud_end_time - previous > 0.05 ||
++            (m_guard_cloud_end > 0.0 && m_package.cloud_end_time <= m_guard_cloud_end)) {
++            m_input_fault = true;
++            RCLCPP_ERROR(this->get_logger(), "Scan time/IMU coverage fault; localization stopped: end=%.9f imu_end=%.9f previous_end=%.9f delta=%.6f", m_package.cloud_end_time, previous, m_guard_cloud_end, m_package.cloud_end_time - previous);
+             return;
++        }
++        m_guard_imu_time = previous;
++        m_guard_cloud_end = m_package.cloud_end_time;
+         auto t1 = std::chrono::high_resolution_clock::now();
+         m_builder->process(m_package);
++        // Suppress odometry/TF from non-finite or physically implausible indoor states.
++        // This is an output fault latch, not a correction or a flight-ready decision.
++        if (!m_kf->x().t_wi.allFinite() || !m_kf->x().v.allFinite() ||
++            !m_kf->x().r_wi.allFinite() || m_kf->x().t_wi.norm() > 1000.0) {
++            m_input_fault = true;
++            RCLCPP_ERROR(this->get_logger(), "Invalid estimator state; odometry and TF stopped");
++            return;
++        }
+         auto t2 = std::chrono::high_resolution_clock::now();
+ 
+         if (m_node_config.print_time_cost)
+@@ -273,6 +331,9 @@
+     }
+ 
+ private:
++    // Single-threaded executor owns this latch. Never auto-clear after a dropout.
++    bool m_input_fault = false;
++    double m_guard_imu_time = -1.0, m_guard_cloud_end = -1.0;
+     rclcpp::Subscription<livox_ros_driver2::msg::CustomMsg>::SharedPtr m_lidar_sub;
+     rclcpp::Subscription<sensor_msgs::msg::Imu>::SharedPtr m_imu_sub;
+ 

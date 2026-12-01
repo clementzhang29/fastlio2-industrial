@@ -1,0 +1,40 @@
+--- a/localizer/src/localizer_node.cpp
++++ b/localizer/src/localizer_node.cpp
+@@ -223,14 +223,24 @@
+         Eigen::AngleAxisd yaw_angle = Eigen::AngleAxisd(yaw, Eigen::Vector3d::UnitZ());
+         Eigen::AngleAxisd roll_angle = Eigen::AngleAxisd(roll, Eigen::Vector3d::UnitX());
+         Eigen::AngleAxisd pitch_angle = Eigen::AngleAxisd(pitch, Eigen::Vector3d::UnitY());
+-        bool load_flag = m_localizer->loadMap(pcd_path);
+-        if (!load_flag)
++        if (m_loaded_pcd != pcd_path)
+         {
+-            response->success = false;
+-            response->message = "load map failed";
+-            return;
++            // 地图路径变化才重载(同一图只 load 一次, 盲扫多个初值不反复读盘)
++            bool load_flag = m_localizer->loadMap(pcd_path);
++            if (!load_flag)
++            {
++                response->success = false;
++                response->message = "load map failed";
++                return;
++            }
++            m_loaded_pcd = pcd_path;
++            RCLCPP_INFO(get_logger(), "loadMap %s (cache)", pcd_path.c_str());
+         }
++        else
+         {
++            RCLCPP_DEBUG(get_logger(), "reuse cached map %s", pcd_path.c_str());
++        }
++        {
+             std::lock_guard<std::mutex>(m_state.message_mutex);
+             m_state.initial_guess.setIdentity();
+             m_state.initial_guess.block<3, 3>(0, 0) = (yaw_angle * roll_angle * pitch_angle).toRotationMatrix().cast<float>();
+@@ -281,6 +291,7 @@
+     rclcpp::Service<interface::srv::Relocalize>::SharedPtr m_reloc_srv;
+     rclcpp::Service<interface::srv::IsValid>::SharedPtr m_reloc_check_srv;
+     rclcpp::Publisher<sensor_msgs::msg::PointCloud2>::SharedPtr m_map_cloud_pub;
++    std::string m_loaded_pcd;   // 缓存已加载地图路径(同图不重载, 提速盲扫)
+ };
+ int main(int argc, char **argv)
+ {
