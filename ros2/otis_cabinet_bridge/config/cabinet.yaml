@@ -1,0 +1,10 @@
+otis_cabinet_bridge:
+  ros__parameters:
+    # Simulator: 127.0.0.1:1502
+    # Real cabinet example from the interface document: 192.0.2.10:502
+    cabinet_ip: "127.0.0.1"
+    cabinet_port: 1502
+    unit_id: 1
+    request_timeout_s: 2.0
+    poll_hz: 5.0
+    publish_unchanged: true

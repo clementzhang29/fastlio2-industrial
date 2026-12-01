@@ -1,0 +1,18 @@
+otis_delivery_mission:
+  ros__parameters:
+    status_topic: "/otis/cabinet/status_json"
+    ready_samples: 2
+    ready_sample_interval_s: 0.2
+    freshness_timeout_s: 2.0
+    ground_altitude_m: 0.25
+    ground_speed_mps: 0.4
+    ground_hold_s: 3.0
+    gripper_hold_s: 2.0
+    takeoff_clear_altitude_m: 2.0
+    clear_radius_m: 3.0
+    takeoff_timeout_s: 30.0
+    landing_timeout_s: 120.0
+    rtl_timeout_s: 180.0
+    gripper_topic: "/mavros/actuator_control"
+    gripper_ch7_open: 1.0
+    gripper_ch8_open: 0.0

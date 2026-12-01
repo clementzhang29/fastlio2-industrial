@@ -1,6 +1,6 @@
 # FAST-LIO2 工业版 · OTIS 井道定位
 
-[English](README.md) · [开发与调试](docs/engineering.zh-CN.md) · [历史定位数据](data/README.md) · [井道飞行动画](docs/demo/index.html)
+[English](README.md) · [自动化部署](docs/deployment.md) · [开发与调试](docs/engineering.zh-CN.md) · [历史定位数据](data/README.md) · [井道飞行动画](docs/demo/index.html)
 
 面向无 GNSS 电梯井道的无人机激光惯性定位工程。项目用于 **2026 年上海中国国际进口博览会（进博会）展示**，采用 Livox MID-360、NVIDIA Jetson 和 ROS 2。
 
@@ -37,6 +37,27 @@ python3 tools/check_localization.py
 ```
 
 用 Python 3.10+ 标准库检查位姿门禁并复算上述静态指标。
+
+## 一键搭建开发环境
+
+下载 [bootstrap.py](bootstrap.py)，用 Python 3.10+ 执行。
+
+```sh
+python3 bootstrap.py setup --json
+python3 bootstrap.py webui --port 8096
+```
+
+脚本识别 OS、架构和 Jetson 型号，下载公开源码、运行离线测试，并生成 AI 工具可读的 JSON。在支持的 Ubuntu 22.04 或 Jetson 系统上，执行 `setup --build-ros --install-apt` 可安装 Humble 依赖，并编译固定版本的 Livox 驱动、FAST-LIO2、重定位和柜体工程。 [自动化部署说明](docs/deployment.md)
+
+## WebUI 与接驳柜模拟
+
+![接驳柜工作台模拟模式](docs/assets/webui-cabinet-mock.png)
+
+启动后访问 http://127.0.0.1:8096/。这版提供通信状态、寄存器回读、请求应答及故障注入，以早期柜体协议演示。 [WebUI 与后端源码](ros2/otis_cabinet_bridge/) · [PX4 桥接源码](ros2/fastlio2_px4_bridge/) · [历史飞控脚本](engineering/flight-script-reference/)
+
+下图为 2026 年 10 月的现场地面站归档截图，展示 MAVROS、MID360、FAST-LIO 和定位桥接的链路监控。
+
+![OTIS 现场地面站历史截图](docs/assets/webui-field-archive.jpg)
 
 ## 展示动画
 

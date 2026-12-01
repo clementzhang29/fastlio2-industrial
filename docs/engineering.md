@@ -16,8 +16,8 @@ git clone https://github.com/liangheming/FASTLIO2_ROS2.git \
   "$HOME/fastlio2-compare-ws/src/FASTLIO2_ROS2"
 cd "$HOME/fastlio2-compare-ws/src/FASTLIO2_ROS2"
 git switch --detach 7baa59f7339ba88ce3b646fe35b23f61031c5d3f
-git apply --check "$OTIS_RELEASE"/patches/*.patch
-git apply "$OTIS_RELEASE"/patches/*.patch
+git apply --check "$OTIS_RELEASE"/patches/{lio_node,localizer_node}.patch
+git apply "$OTIS_RELEASE"/patches/{lio_node,localizer_node}.patch
 cd "$HOME/fastlio2-compare-ws"
 source /opt/ros/humble/setup.bash
 # Source the installed Livox ROS 2 driver workspace here.
@@ -58,4 +58,4 @@ The 11 October incident report recorded a 6.852 s gap in external odometry and a
 
 The fault latch in the archived C++ patch assumes the original single-threaded executor. Review callback synchronization before adopting a multithreaded executor.
 
-The published C++ patches cover the estimator input and localizer integration changes. The Python pose gate is an independent archived component. The full archive also contains machine-specific ROS and flight-controller adapters, WebUI, cabinet integration and deployment records.
+The published C++ patches cover estimator input and localizer integration changes. The Python pose gate is an independent archived component. The deployment guide lists the released ROS packages and the historical source still held in the full archive. [Deployment and version coverage](deployment.md)

@@ -1,0 +1,31 @@
+diff --git a/src/lddc.cpp b/src/lddc.cpp
+index 06195df..f71767d 100644
+--- a/src/lddc.cpp
++++ b/src/lddc.cpp
+@@ -313,7 +313,7 @@ void Lddc::InitPointcloud2Msg(const StoragePacket& pkg, PointCloud2& cloud, uint
+   #ifdef BUILDING_ROS1
+       cloud.header.stamp = ros::Time( timestamp / 1000000000.0);
+   #elif defined BUILDING_ROS2
+-      cloud.header.stamp = rclcpp::Time(timestamp);
++      cloud.header.stamp = rclcpp::Time(static_cast<int64_t>(timestamp)); // OTIS: first-point time; point offsets are added by LIO exactly once.
+   #endif
+ 
+   std::vector<LivoxPointXyzrtlt> points;
+@@ -369,7 +369,7 @@ void Lddc::InitCustomMsg(CustomMsg& livox_msg, const StoragePacket& pkg, uint8_t
+ #ifdef BUILDING_ROS1
+   livox_msg.header.stamp = ros::Time(timestamp / 1000000000.0);
+ #elif defined BUILDING_ROS2
+-  livox_msg.header.stamp = rclcpp::Time(timestamp);
++  livox_msg.header.stamp = rclcpp::Time(static_cast<int64_t>(timestamp)); // OTIS: first-point time; point offsets are added by LIO exactly once.
+ #endif
+ 
+   livox_msg.point_num = pkg.points_num;
+@@ -484,7 +484,7 @@ void Lddc::InitImuMsg(const ImuData& imu_data, ImuMsg& imu_msg, uint64_t& timest
+ #ifdef BUILDING_ROS1
+   imu_msg.header.stamp = ros::Time(timestamp / 1000000000.0);  // to ros time stamp
+ #elif defined BUILDING_ROS2
+-  imu_msg.header.stamp = rclcpp::Time(timestamp);  // to ros time stamp
++  imu_msg.header.stamp = rclcpp::Time(static_cast<int64_t>(timestamp)); // OTIS: retain the packet sampling timeline, not queue-drain time.
+ #endif
+ 
+   imu_msg.angular_velocity.x = imu_data.gyro_x;

@@ -1,0 +1,25 @@
+otis_cabinet_bridge:
+  ros__parameters:
+    cabinet_ip: "127.0.0.1"
+    cabinet_port: 1502
+    unit_id: 1
+    request_timeout_s: 1.0
+    poll_hz: 5.0
+    publish_unchanged: true
+
+otis_mock_cabinet:
+  ros__parameters:
+    bind_address: "127.0.0.1"
+    modbus_port: 1502
+    unit_id: 1
+    auto_ready_delay_s: 0.8
+    auto_elevator_request_delay_s: 0.5
+    request_timeout_s: 5.0
+
+otis_cabinet_web:
+  ros__parameters:
+    bind_address: "127.0.0.1"
+    web_port: 8080
+    simulation_mode: true
+    status_stale_after_s: 2.0
+    command_timeout_s: 4.0

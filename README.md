@@ -1,6 +1,6 @@
 # FAST-LIO2 Industrial · OTIS
 
-[简体中文](README.zh-CN.md) · [Engineering notes](docs/engineering.md) · [Historical data](data/README.md) · [3D demo](docs/demo/index.html)
+[简体中文](README.zh-CN.md) · [Automated setup](docs/deployment.md) · [Engineering notes](docs/engineering.md) · [Historical data](data/README.md) · [3D demo](docs/demo/index.html)
 
 **LiDAR–inertial localization for indoor UAVs in GNSS-denied elevator shafts.** Developed for the OTIS demonstration at the 2026 China International Import Expo (CIIE), Shanghai, using a Livox MID-360, NVIDIA Jetson and ROS 2.
 
@@ -37,6 +37,27 @@ python3 tools/check_localization.py
 ```
 
 The check exercises the archived Python pose gate and recomputes the stationary sample statistics. It runs with Python 3.10+ and the standard library.
+
+## Set up a development workspace
+
+Download [bootstrap.py](bootstrap.py). With Python 3.10+ and Git, run:
+
+```sh
+python3 bootstrap.py setup --json
+python3 bootstrap.py webui --port 8096
+```
+
+The installer identifies the platform, fetches the project, runs local checks and emits JSON for automated development tools. On supported Ubuntu 22.04/Jetson systems, `setup --build-ros --install-apt` installs the ROS environment and builds the pinned Livox driver, FAST-LIO2, localizer and cabinet packages. [Deployment guide](docs/deployment.md)
+
+## WebUI and cabinet simulator
+
+![OTIS cabinet WebUI in simulation mode](docs/assets/webui-cabinet-mock.png)
+
+The archived dashboard shows connection status, register values, acknowledgments and simulated faults. Open http://127.0.0.1:8096/ after starting the WebUI. The register labels follow the historical cabinet profile. [WebUI and backend source](ros2/otis_cabinet_bridge/) · [PX4 adapter source](ros2/fastlio2_px4_bridge/) · [Flight script archive](engineering/flight-script-reference/)
+
+This October 2026 field-console screenshot shows link health for MAVROS, MID360, FAST-LIO and the localization bridge.
+
+![Archived OTIS field-console screenshot](docs/assets/webui-field-archive.jpg)
 
 ## Watch the shaft sequence
 

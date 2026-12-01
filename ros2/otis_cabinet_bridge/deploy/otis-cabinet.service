@@ -1,0 +1,13 @@
+# Local simulation service template. Adapt the checkout and workspace before use.
+[Unit]
+Description=OTIS cabinet simulator
+After=network.target
+
+[Service]
+Type=simple
+WorkingDirectory=%h/otis-development/fastlio2-industrial
+ExecStart=/usr/bin/python3 bootstrap.py webui --port 8096
+Restart=on-failure
+
+[Install]
+WantedBy=default.target

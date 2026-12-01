@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <meta name="theme-color" content="#173c38">
+  <title>OTIS 接驳柜运行台</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main-content">跳到主要内容</a>
+
+  <header class="app-header">
+    <div class="brand-block" aria-label="OTIS 接驳柜运行台">
+      <div class="signal-stack" aria-hidden="true">
+        <span></span><span></span><span></span>
+      </div>
+      <div>
+        <div class="brand-name">OTIS</div>
+        <div class="brand-subtitle">接驳柜运行台</div>
+      </div>
+    </div>
+
+    <div class="header-status" aria-live="polite">
+      <span id="mode-badge" class="mode-badge">模式读取中</span>
+      <span id="connection-badge" class="connection-badge" data-state="waiting">
+        <span class="status-square" aria-hidden="true"></span>
+        <span id="connection-text">等待状态</span>
+      </span>
+    </div>
+  </header>
+
+  <section class="telemetry-band" aria-label="连接信息">
+    <dl class="telemetry-grid">
+      <div>
+        <dt>Modbus 目标</dt>
+        <dd id="target-value">--</dd>
+      </div>
+      <div>
+        <dt>Unit ID</dt>
+        <dd id="unit-id-value">--</dd>
+      </div>
+      <div>
+        <dt>最后更新</dt>
+        <dd id="updated-value">--</dd>
+      </div>
+      <div>
+        <dt>数据年龄</dt>
+        <dd id="data-age-value">--</dd>
+      </div>
+    </dl>
+  </section>
+
+  <main id="main-content" class="page-shell">
+    <section class="overview-section" aria-labelledby="overview-title">
+      <div class="section-heading">
+        <div>
+          <p class="section-kicker">实时状态</p>
+          <h1 id="overview-title">柜机关键量</h1>
+        </div>
+        <p id="refresh-state" class="refresh-state" role="status">正在读取...</p>
+      </div>
+
+      <div class="metrics-grid">
+        <article class="metric" id="metric-landing" data-state="neutral">
+          <p>40003</p>
+          <h2>降落就绪</h2>
+          <strong>--</strong>
+        </article>
+        <article class="metric" id="metric-elevator" data-state="neutral">
+          <p>40004</p>
+          <h2>电梯备货请求</h2>
+          <strong>--</strong>
+        </article>
+        <article class="metric" id="metric-fault" data-state="neutral">
+          <p>40010</p>
+          <h2>柜体故障码</h2>
+          <strong>--</strong>
+        </article>
+        <article class="metric" id="metric-ack" data-state="neutral">
+          <p>40014</p>
+          <h2>最后指令 ACK</h2>
+          <strong>--</strong>
+        </article>
+      </div>
+    </section>
+
+    <div class="workspace-grid">
+      <section class="register-section" aria-labelledby="register-title">
+        <div class="section-heading compact-heading">
+          <div>
+            <p class="section-kicker">40001 - 40014</p>
+            <h2 id="register-title">保持寄存器</h2>
+          </div>
+          <span class="count-label">14 项</span>
+        </div>
+
+        <div class="table-frame">
+          <table>
+            <caption class="sr-only">OTIS 接驳柜全部保持寄存器当前值</caption>
+            <colgroup>
+              <col class="address-column">
+              <col class="name-column">
+              <col class="direction-column">
+              <col class="value-column">
+            </colgroup>
+            <thead>
+              <tr>
+                <th scope="col">地址</th>
+                <th scope="col">信号</th>
+                <th scope="col">无人机侧</th>
+                <th scope="col">当前值</th>
+              </tr>
+            </thead>
+            <tbody id="register-body">
+              <tr>
+                <td colspan="4" class="empty-row">等待第一帧寄存器数据</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <aside class="control-column" aria-label="操作区域">
+        <section class="control-section" aria-labelledby="command-title">
+          <div class="section-heading compact-heading">
+            <div>
+              <p class="section-kicker">ROS 2 业务服务</p>
+              <h2 id="command-title">无人机操作</h2>
+            </div>
+          </div>
+          <div class="command-grid">
+            <button type="button" class="action-button primary-action" data-command="prepare-landing">
+              请求降落准备
+            </button>
+            <button type="button" class="action-button" data-command="unload-complete">
+              通知卸货完成
+            </button>
+            <button type="button" class="action-button quiet-action" data-command="clear-controls">
+              清除控制位
+            </button>
+            <button type="button" class="action-button quiet-action" data-command="reconnect">
+              重新连接
+            </button>
+          </div>
+        </section>
+
+        <section id="simulator-panel" class="control-section simulator-section" aria-labelledby="simulator-title" hidden>
+          <div class="section-heading compact-heading">
+            <div>
+              <p class="section-kicker">仅模拟模式</p>
+              <h2 id="simulator-title">柜体状态注入</h2>
+            </div>
+          </div>
+
+          <form id="register-form" class="register-form">
+            <label for="register-address">寄存器</label>
+            <select id="register-address" name="address">
+              <option value="40001">40001 降落准备请求</option>
+              <option value="40002">40002 卸货完成通知</option>
+              <option value="40003">40003 降落就绪</option>
+              <option value="40004">40004 电梯备货请求</option>
+              <option value="40005">40005 电梯允许放货</option>
+              <option value="40006">40006 接驳柜放货完成</option>
+              <option value="40007">40007 电梯全局复位</option>
+              <option value="40008">40008 接驳柜复位完成</option>
+              <option value="40009">40009 安全待机</option>
+              <option value="40010">40010 接驳柜故障码</option>
+              <option value="40011">40011 任务号</option>
+              <option value="40012">40012 电梯故障</option>
+              <option value="40013">40013 电梯故障 ACK</option>
+              <option value="40014">40014 最后指令 ACK</option>
+            </select>
+
+            <label for="register-value">数值</label>
+            <input id="register-value" name="value" type="number" min="0" max="65535" step="1" value="1" inputmode="numeric" required>
+            <button type="submit" class="action-button primary-action">写入模拟值</button>
+          </form>
+
+          <div class="scenario-group" aria-labelledby="scenario-title">
+            <h3 id="scenario-title">常用场景</h3>
+            <div class="scenario-grid">
+              <button type="button" class="scenario-button" data-register="40003" data-value="1">降落已就绪</button>
+              <button type="button" class="scenario-button" data-register="40004" data-value="1">发起备货请求</button>
+              <button type="button" class="scenario-button warning-action" data-register="40010" data-value="1">注入柜体故障</button>
+              <button type="button" class="scenario-button" data-register="40009" data-value="1">进入安全待机</button>
+              <button type="button" class="scenario-button" data-register="40010" data-value="0">清除柜体故障</button>
+              <button type="button" id="simulator-reset" class="scenario-button danger-action">全部寄存器复位</button>
+            </div>
+          </div>
+        </section>
+      </aside>
+    </div>
+  </main>
+
+  <div id="result-toast" class="result-toast" role="status" aria-live="polite" aria-atomic="true" hidden></div>
+  <noscript><p class="noscript-message">此运行台需要启用 JavaScript。</p></noscript>
+</body>
+</html>

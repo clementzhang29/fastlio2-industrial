@@ -1,0 +1,9 @@
+vision_pub_node:
+  ros__parameters:
+    source_topic: "/fastlio2/lio_odom"
+    output_topic: "/mavros/vision_pose/pose"
+    frame_id: "map"
+    max_position_m: 50.0
+    x_sign: -1.0
+    y_sign: 1.0
+    yaw_sign: 1.0

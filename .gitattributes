@@ -1,0 +1,2 @@
+patches/livox_stamp.patch -text
+engineering/flight-script-reference/*.py -text
